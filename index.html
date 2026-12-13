@@ -260,6 +260,8 @@
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.8px;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     .catalog-grid {
@@ -634,8 +636,8 @@
       </div>
       <div class="header-actions">
         <button id="installBtn" class="btn-ghost">Install</button>
-        <button id="orderLogBtn" class="btn-ghost" onclick="openOrderLogModal()">Orders (0)</button>
-        <button id="sellerToggleBtn" class="btn-ghost" onclick="toggleSellerMode()">Seller Mode: OFF</button>
+        <button id="orderLogBtn" class="btn-ghost" onclick="openOrderLogModal()">🔒 Orders (0)</button>
+        <button id="sellerToggleBtn" class="btn-ghost" onclick="toggleSellerMode()">🔒 Seller: OFF</button>
         <button class="btn-orange" onclick="openAddModal()">+ Add Item</button>
       </div>
     </div>
@@ -768,6 +770,8 @@
   </div>
 
   <script>
+    const SELLER_PIN = "1820";
+
     const defaultItems = [
       {
         id: 1,
@@ -813,8 +817,28 @@
     let inventory = JSON.parse(localStorage.getItem("cosplaymall_inv_v1")) || defaultItems;
     let payments = JSON.parse(localStorage.getItem("cosplaymall_pay_v2")) || defaultPayments;
     let orderLogs = JSON.parse(localStorage.getItem("cosplaymall_orders_v1")) || [];
+    let sellerUnlocked = false;
     let sellerMode = false;
     let activeFilter = "All";
+
+    function verifySellerPin() {
+      if (sellerUnlocked) return true;
+      const entered = prompt("Enter Seller PIN:");
+      if (entered === null) return false;
+      if (entered.trim() === SELLER_PIN) {
+        sellerUnlocked = true;
+        return true;
+      }
+      alert("Maling PIN. Seller access denied.");
+      return false;
+    }
+
+    function lockSellerSession() {
+      sellerUnlocked = false;
+      sellerMode = false;
+      updateSellerUI();
+      renderCatalog();
+    }
 
     function saveData() {
       localStorage.setItem("cosplaymall_inv_v1", JSON.stringify(inventory));
@@ -825,7 +849,9 @@
 
     function updateOrderLogCount() {
       const btn = document.getElementById("orderLogBtn");
-      if (btn) btn.textContent = `Orders (${orderLogs.length})`;
+      if (btn) {
+        btn.textContent = sellerUnlocked ? `Orders (${orderLogs.length})` : `🔒 Orders (${orderLogs.length})`;
+      }
     }
 
     function animeFallbackArt(character) {
@@ -836,15 +862,29 @@
       </div>`;
     }
 
-    function toggleSellerMode() {
-      sellerMode = !sellerMode;
+    function updateSellerUI() {
       const btn = document.getElementById("sellerToggleBtn");
       const hint = document.getElementById("modeHint");
-      btn.textContent = sellerMode ? "Seller Mode: ON" : "Seller Mode: OFF";
-      btn.classList.toggle("active-mode", sellerMode);
-      hint.innerHTML = sellerMode
-        ? `Seller Controls Active • <a href="#" onclick="event.preventDefault();openPaymentSettings();" style="color:#ff8c24;text-decoration:underline;">Payment Accounts</a>`
-        : "Buyer Catalog View";
+      if (sellerMode && sellerUnlocked) {
+        btn.textContent = "Seller: ON";
+        btn.classList.add("active-mode");
+        hint.innerHTML = `Seller Controls Active • <a href="#" onclick="event.preventDefault();openPaymentSettings();" style="color:#ff8c24;text-decoration:underline;">Payment Accounts</a> • <a href="#" onclick="event.preventDefault();lockSellerSession();" style="color:#f87171;text-decoration:underline;">Lock Seller</a>`;
+      } else {
+        btn.textContent = sellerUnlocked ? "Seller: OFF" : "🔒 Seller: OFF";
+        btn.classList.remove("active-mode");
+        hint.textContent = "Buyer Catalog View";
+      }
+      updateOrderLogCount();
+    }
+
+    function toggleSellerMode() {
+      if (!sellerMode) {
+        if (!verifySellerPin()) return;
+        sellerMode = true;
+      } else {
+        sellerMode = false;
+      }
+      updateSellerUI();
       renderCatalog();
     }
 
@@ -899,7 +939,7 @@
               <button class="order-btn" ${outOfStock ? "disabled" : ""} onclick="openOrderModal(${item.id})">
                 ${outOfStock ? "Sold Out" : (isPreorder ? "Pre-Order Now" : "Order Now")}
               </button>
-              ${sellerMode ? `
+              ${(sellerMode && sellerUnlocked) ? `
                 <button class="edit-btn" onclick="openEditModal(${item.id})">Edit</button>
                 <button class="del-btn" onclick="deleteItem(${item.id})">Delete</button>
               ` : ""}
@@ -1003,6 +1043,8 @@ Address: ${bAddr}`;
     }
 
     function openOrderLogModal() {
+      if (!verifySellerPin()) return;
+      updateSellerUI();
       const body = document.getElementById("orderLogBody");
       if (orderLogs.length === 0) {
         body.innerHTML = `<div class="box"><p style="color:#a1a1aa;text-align:center;">Wala pang naka-log na order. Kapag nag-submit ng order ang buyer, lalabas dito ang listahan.</p></div>`;
@@ -1030,6 +1072,7 @@ Address: ${bAddr}`;
     }
 
     function toggleOrderStatus(orderId) {
+      if (!verifySellerPin()) return;
       orderLogs = orderLogs.map(o => {
         if (o.id !== orderId) return o;
         return { ...o, status: o.status === "Paid / Confirmed" ? "Pending Payment" : "Paid / Confirmed" };
@@ -1039,12 +1082,14 @@ Address: ${bAddr}`;
     }
 
     function deleteOrderLog(orderId) {
+      if (!verifySellerPin()) return;
       orderLogs = orderLogs.filter(o => o.id !== orderId);
       saveData();
       openOrderLogModal();
     }
 
     function clearOrderLog() {
+      if (!verifySellerPin()) return;
       if (!confirm("Burahin ang lahat ng entries sa Order Log?")) return;
       orderLogs = [];
       saveData();
@@ -1068,6 +1113,10 @@ Address: ${bAddr}`;
     }
 
     function openAddModal() {
+      if (!verifySellerPin()) return;
+      sellerMode = true;
+      updateSellerUI();
+      renderCatalog();
       document.getElementById("invModalTitle").textContent = "Add Manual Inventory";
       document.getElementById("inventoryForm").reset();
       document.getElementById("editId").value = "";
@@ -1076,6 +1125,7 @@ Address: ${bAddr}`;
     }
 
     function openEditModal(id) {
+      if (!verifySellerPin()) return;
       const item = inventory.find(x => x.id === id);
       if (!item) return;
       document.getElementById("invModalTitle").textContent = "Edit Cosplay Inventory";
@@ -1092,6 +1142,7 @@ Address: ${bAddr}`;
     }
 
     function deleteItem(id) {
+      if (!verifySellerPin()) return;
       inventory = inventory.filter(x => x.id !== id);
       saveData();
       renderCatalog();
@@ -1099,6 +1150,7 @@ Address: ${bAddr}`;
 
     document.getElementById("inventoryForm").addEventListener("submit", e => {
       e.preventDefault();
+      if (!verifySellerPin()) return;
       const editId = document.getElementById("editId").value;
       const entry = {
         id: editId ? Number(editId) : Date.now(),
@@ -1124,6 +1176,7 @@ Address: ${bAddr}`;
     });
 
     function openPaymentSettings() {
+      if (!verifySellerPin()) return;
       document.getElementById("payGcash").value = payments.gcash;
       document.getElementById("payMaya").value = payments.maya;
       document.getElementById("payBank").value = payments.bank;
@@ -1132,6 +1185,7 @@ Address: ${bAddr}`;
 
     document.getElementById("paymentForm").addEventListener("submit", e => {
       e.preventDefault();
+      if (!verifySellerPin()) return;
       payments = {
         gcash: document.getElementById("payGcash").value.trim(),
         maya: document.getElementById("payMaya").value.trim(),
@@ -1176,7 +1230,7 @@ Address: ${bAddr}`;
       installBtn.style.display = "none";
     });
 
-    updateOrderLogCount();
+    updateSellerUI();
     renderCatalog();
   </script>
 </body>
