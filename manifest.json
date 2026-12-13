@@ -1,0 +1,18 @@
+{
+  "name": "CosplayMall",
+  "short_name": "CosplayMall",
+  "description": "Cosplay character outfits, manual inventory, pre-orders, and GCash/Maya/Bank Transfer ordering.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a0a0c",
+  "theme_color": "#ff6a00",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230a0a0c'/%3E%3Crect x='34' y='34' width='444' height='444' rx='92' fill='none' stroke='%23ff6a00' stroke-width='18'/%3E%3Ctext x='256' y='305' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='175' fill='%23ff6a00'%3ECM%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
