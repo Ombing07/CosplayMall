@@ -38,7 +38,7 @@
       background-size: 100% 100%, 24px 24px, 24px 24px;
       color: var(--text-main);
       line-height: 1.5;
-      padding-bottom: 90px;
+      padding-bottom: 95px;
     }
 
     .anime-strip {
@@ -379,10 +379,12 @@
       display: flex;
       gap: 8px;
       margin-top: 12px;
+      flex-wrap: wrap;
     }
 
     .order-btn {
       flex: 1;
+      min-width: 130px;
       background: var(--orange);
       color: #0a0a0c;
       border: none;
@@ -397,6 +399,17 @@
       background: #27272a;
       color: #71717a;
       cursor: not-allowed;
+    }
+
+    .inquire-btn {
+      background: var(--orange-soft);
+      color: var(--orange-bright);
+      border: 1px solid rgba(255, 106, 0, 0.45);
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
     }
 
     .edit-btn {
@@ -419,6 +432,25 @@
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+    }
+
+    .fab-chat {
+      position: fixed;
+      right: 16px;
+      bottom: 18px;
+      z-index: 60;
+      background: linear-gradient(135deg, var(--orange), #ff3d00);
+      color: #0a0a0c;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 18px;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 8px 24px rgba(255, 106, 0, 0.45);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
     }
 
     .modal {
@@ -527,6 +559,30 @@
       font-size: 15px;
       font-weight: 800;
       cursor: pointer;
+    }
+
+    .channel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .channel-btn {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 11px 10px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .channel-btn.highlight {
+      border-color: var(--orange);
+      color: var(--orange-bright);
     }
 
     .payment-details {
@@ -671,6 +727,46 @@
     <div class="catalog-grid" id="catalogGrid"></div>
   </main>
 
+  <button class="fab-chat" onclick="openInquiryModal('')">💬 Ask Seller</button>
+
+  <div class="modal" id="inquiryModal">
+    <div class="modal-head">
+      <div class="modal-head-left">
+        <button class="back-btn" onclick="closeModal('inquiryModal')">← Back</button>
+        <h2 style="font-size: 15px;">Message / Inquiry to Seller</h2>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="box">
+        <h3>Customer Inquiry Form</h3>
+        <div class="form-group">
+          <label>Your Name / Cosplay Handle</label>
+          <input type="text" id="inqName" placeholder="e.g., Mika / @mika.cos" />
+        </div>
+        <div class="form-group">
+          <label>Costume / Topic</label>
+          <input type="text" id="inqItem" placeholder="e.g., Tanjiro Cosplay Set - Size & Rush Order" />
+        </div>
+        <div class="form-group">
+          <label>Your Contact (Email, Mobile, or FB Link)</label>
+          <input type="text" id="inqContact" placeholder="e.g., 09XX-XXX-XXXX or fb.com/username" />
+        </div>
+        <div class="form-group">
+          <label>Your Question / Message</label>
+          <textarea id="inqMessage" rows="4" placeholder="Hi! Ask ko lang kung available pa ang size M at kung aabot bago ang next con..."></textarea>
+        </div>
+
+        <button type="button" class="submit-orange" onclick="sendEmailInquiry()">✉️ Send Inquiry via Email</button>
+
+        <div class="channel-grid">
+          <button type="button" class="channel-btn highlight" onclick="openDirectChat()">💬 Live Chat (Messenger/FB)</button>
+          <button type="button" class="channel-btn" onclick="sendSmsInquiry()">📱 Send via SMS</button>
+        </div>
+        <button type="button" class="copy-btn" onclick="copyInquiryText()">📋 Copy Inquiry Message</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="orderModal">
     <div class="modal-head">
       <div class="modal-head-left">
@@ -746,12 +842,12 @@
     <div class="modal-head">
       <div class="modal-head-left">
         <button class="back-btn" onclick="closeModal('paymentSettingsModal')">← Back</button>
-        <h2 style="font-size: 15px;">Seller Payment Accounts</h2>
+        <h2 style="font-size: 15px;">Seller Payment & Contact</h2>
       </div>
     </div>
     <div class="modal-body">
       <form id="paymentForm" class="box">
-        <h3>Update GCash, Maya & GoTyme Bank Details</h3>
+        <h3>Payment Accounts & Inquiry Channels</h3>
         <div class="form-group">
           <label>GCash Account Number</label>
           <input type="text" id="payGcash" required />
@@ -764,7 +860,19 @@
           <label>GoTyme Bank Account Number</label>
           <textarea id="payBank" rows="2" required></textarea>
         </div>
-        <button type="submit" class="submit-orange">Save Payment Info</button>
+        <div class="form-group">
+          <label>Seller Inquiry Email</label>
+          <input type="email" id="payEmail" required />
+        </div>
+        <div class="form-group">
+          <label>Live Chat Link (m.me/username or FB Page URL)</label>
+          <input type="url" id="payChatUrl" placeholder="https://m.me/yourpage" />
+        </div>
+        <div class="form-group">
+          <label>Seller SMS Number</label>
+          <input type="text" id="paySms" required />
+        </div>
+        <button type="submit" class="submit-orange">Save Seller Info</button>
       </form>
     </div>
   </div>
@@ -811,11 +919,14 @@
     const defaultPayments = {
       gcash: "09305267955",
       maya: "09305267955",
-      bank: "GoTyme Bank — 011608585295"
+      bank: "GoTyme Bank — 011608585295",
+      email: "nedestacio747@gmail.com",
+      chatUrl: "https://m.me/",
+      sms: "09305267955"
     };
 
     let inventory = JSON.parse(localStorage.getItem("cosplaymall_inv_v1")) || defaultItems;
-    let payments = JSON.parse(localStorage.getItem("cosplaymall_pay_v2")) || defaultPayments;
+    let payments = Object.assign({}, defaultPayments, JSON.parse(localStorage.getItem("cosplaymall_pay_v3")) || {});
     let orderLogs = JSON.parse(localStorage.getItem("cosplaymall_orders_v1")) || [];
     let sellerUnlocked = false;
     let sellerMode = false;
@@ -842,7 +953,7 @@
 
     function saveData() {
       localStorage.setItem("cosplaymall_inv_v1", JSON.stringify(inventory));
-      localStorage.setItem("cosplaymall_pay_v2", JSON.stringify(payments));
+      localStorage.setItem("cosplaymall_pay_v3", JSON.stringify(payments));
       localStorage.setItem("cosplaymall_orders_v1", JSON.stringify(orderLogs));
       updateOrderLogCount();
     }
@@ -868,7 +979,7 @@
       if (sellerMode && sellerUnlocked) {
         btn.textContent = "Seller: ON";
         btn.classList.add("active-mode");
-        hint.innerHTML = `Seller Controls Active • <a href="#" onclick="event.preventDefault();openPaymentSettings();" style="color:#ff8c24;text-decoration:underline;">Payment Accounts</a> • <a href="#" onclick="event.preventDefault();lockSellerSession();" style="color:#f87171;text-decoration:underline;">Lock Seller</a>`;
+        hint.innerHTML = `Seller Controls Active • <a href="#" onclick="event.preventDefault();openPaymentSettings();" style="color:#ff8c24;text-decoration:underline;">Accounts & Chat</a> • <a href="#" onclick="event.preventDefault();lockSellerSession();" style="color:#f87171;text-decoration:underline;">Lock Seller</a>`;
       } else {
         btn.textContent = sellerUnlocked ? "Seller: OFF" : "🔒 Seller: OFF";
         btn.classList.remove("active-mode");
@@ -921,6 +1032,8 @@
           ? `<img src="${item.image}" alt="${item.name}" />`
           : animeFallbackArt(item.character);
 
+        const safeLabel = `${item.name} (${item.character})`.replace(/'/g, "\\'");
+
         card.innerHTML = `
           <div class="product-visual">
             ${visual}
@@ -939,6 +1052,7 @@
               <button class="order-btn" ${outOfStock ? "disabled" : ""} onclick="openOrderModal(${item.id})">
                 ${outOfStock ? "Sold Out" : (isPreorder ? "Pre-Order Now" : "Order Now")}
               </button>
+              <button class="inquire-btn" onclick="openInquiryModal('${safeLabel}')">💬 Inquire</button>
               ${(sellerMode && sellerUnlocked) ? `
                 <button class="edit-btn" onclick="openEditModal(${item.id})">Edit</button>
                 <button class="del-btn" onclick="deleteItem(${item.id})">Delete</button>
@@ -948,6 +1062,47 @@
         `;
         grid.appendChild(card);
       });
+    }
+
+    function openInquiryModal(itemLabel) {
+      document.getElementById("inqItem").value = itemLabel || "";
+      document.getElementById("inquiryModal").classList.add("open");
+    }
+
+    function buildInquiryPayload() {
+      const name = document.getElementById("inqName").value.trim() || "Cosplay Buyer";
+      const topic = document.getElementById("inqItem").value.trim() || "General Cosplay Inquiry";
+      const contact = document.getElementById("inqContact").value.trim() || "Not provided";
+      const msg = document.getElementById("inqMessage").value.trim() || "Hi! I would like to inquire about a cosplay outfit.";
+      return {
+        subject: `CosplayMall Inquiry: ${topic}`,
+        body: `COSPLAYMALL CUSTOMER INQUIRY\nFrom: ${name}\nContact: ${contact}\nCostume / Topic: ${topic}\n\nMessage:\n${msg}`
+      };
+    }
+
+    function sendEmailInquiry() {
+      const payload = buildInquiryPayload();
+      const mailto = `mailto:${encodeURIComponent(payments.email)}?subject=${encodeURIComponent(payload.subject)}&body=${encodeURIComponent(payload.body)}`;
+      window.location.href = mailto;
+    }
+
+    function sendSmsInquiry() {
+      const payload = buildInquiryPayload();
+      const smsUri = `sms:${encodeURIComponent(payments.sms)}?body=${encodeURIComponent(payload.body)}`;
+      window.location.href = smsUri;
+    }
+
+    function openDirectChat() {
+      const payload = buildInquiryPayload();
+      navigator.clipboard?.writeText(payload.body).catch(() => {});
+      const targetUrl = payments.chatUrl && payments.chatUrl.startsWith("http") ? payments.chatUrl : "https://m.me/";
+      window.open(targetUrl, "_blank", "noopener");
+    }
+
+    function copyInquiryText() {
+      const payload = buildInquiryPayload();
+      navigator.clipboard?.writeText(payload.body).catch(() => {});
+      alert("Na-copy na ang inquiry message!");
     }
 
     function openOrderModal(id) {
@@ -1180,6 +1335,9 @@ Address: ${bAddr}`;
       document.getElementById("payGcash").value = payments.gcash;
       document.getElementById("payMaya").value = payments.maya;
       document.getElementById("payBank").value = payments.bank;
+      document.getElementById("payEmail").value = payments.email;
+      document.getElementById("payChatUrl").value = payments.chatUrl;
+      document.getElementById("paySms").value = payments.sms;
       document.getElementById("paymentSettingsModal").classList.add("open");
     }
 
@@ -1189,11 +1347,14 @@ Address: ${bAddr}`;
       payments = {
         gcash: document.getElementById("payGcash").value.trim(),
         maya: document.getElementById("payMaya").value.trim(),
-        bank: document.getElementById("payBank").value.trim()
+        bank: document.getElementById("payBank").value.trim(),
+        email: document.getElementById("payEmail").value.trim(),
+        chatUrl: document.getElementById("payChatUrl").value.trim(),
+        sms: document.getElementById("paySms").value.trim()
       };
       saveData();
       closeModal("paymentSettingsModal");
-      alert("Na-save na ang GCash, Maya, at GoTyme Bank details mo!");
+      alert("Na-save na ang Payment at Inquiry details mo!");
     });
 
     function closeModal(id) {
