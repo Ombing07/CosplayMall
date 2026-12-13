@@ -62,6 +62,7 @@
       align-items: center;
       margin-bottom: 10px;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .brand {
@@ -106,6 +107,7 @@
       display: flex;
       gap: 6px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .btn-ghost {
@@ -438,6 +440,13 @@
       padding: 14px 16px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-head-left {
+      display: flex;
+      align-items: center;
       gap: 12px;
     }
 
@@ -552,6 +561,63 @@
       font-size: 13px;
       cursor: pointer;
     }
+
+    .log-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--orange);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .log-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .log-date {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .badge-status {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      border: none;
+    }
+
+    .badge-pending {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .badge-paid {
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+
+    .log-details {
+      font-size: 13px;
+      color: #e4e4e7;
+      white-space: pre-line;
+      margin-bottom: 10px;
+    }
+
+    .log-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
@@ -568,6 +634,7 @@
       </div>
       <div class="header-actions">
         <button id="installBtn" class="btn-ghost">Install</button>
+        <button id="orderLogBtn" class="btn-ghost" onclick="openOrderLogModal()">Orders (0)</button>
         <button id="sellerToggleBtn" class="btn-ghost" onclick="toggleSellerMode()">Seller Mode: OFF</button>
         <button class="btn-orange" onclick="openAddModal()">+ Add Item</button>
       </div>
@@ -604,16 +671,31 @@
 
   <div class="modal" id="orderModal">
     <div class="modal-head">
-      <button class="back-btn" onclick="closeModal('orderModal')">← Back</button>
-      <h2 id="orderModalTitle" style="font-size: 15px;">Order Cosplay</h2>
+      <div class="modal-head-left">
+        <button class="back-btn" onclick="closeModal('orderModal')">← Back</button>
+        <h2 id="orderModalTitle" style="font-size: 15px;">Order Cosplay</h2>
+      </div>
     </div>
     <div class="modal-body" id="orderModalBody"></div>
   </div>
 
+  <div class="modal" id="orderLogModal">
+    <div class="modal-head">
+      <div class="modal-head-left">
+        <button class="back-btn" onclick="closeModal('orderLogModal')">← Back</button>
+        <h2 style="font-size: 15px;">Order Log</h2>
+      </div>
+      <button class="del-btn" style="padding:7px 10px;" onclick="clearOrderLog()">Clear Log</button>
+    </div>
+    <div class="modal-body" id="orderLogBody"></div>
+  </div>
+
   <div class="modal" id="inventoryModal">
     <div class="modal-head">
-      <button class="back-btn" onclick="closeModal('inventoryModal')">← Cancel</button>
-      <h2 id="invModalTitle" style="font-size: 15px;">Add Manual Inventory</h2>
+      <div class="modal-head-left">
+        <button class="back-btn" onclick="closeModal('inventoryModal')">← Cancel</button>
+        <h2 id="invModalTitle" style="font-size: 15px;">Add Manual Inventory</h2>
+      </div>
     </div>
     <div class="modal-body">
       <form id="inventoryForm">
@@ -660,8 +742,10 @@
 
   <div class="modal" id="paymentSettingsModal">
     <div class="modal-head">
-      <button class="back-btn" onclick="closeModal('paymentSettingsModal')">← Back</button>
-      <h2 style="font-size: 15px;">Seller Payment Accounts</h2>
+      <div class="modal-head-left">
+        <button class="back-btn" onclick="closeModal('paymentSettingsModal')">← Back</button>
+        <h2 style="font-size: 15px;">Seller Payment Accounts</h2>
+      </div>
     </div>
     <div class="modal-body">
       <form id="paymentForm" class="box">
@@ -728,12 +812,20 @@
 
     let inventory = JSON.parse(localStorage.getItem("cosplaymall_inv_v1")) || defaultItems;
     let payments = JSON.parse(localStorage.getItem("cosplaymall_pay_v2")) || defaultPayments;
+    let orderLogs = JSON.parse(localStorage.getItem("cosplaymall_orders_v1")) || [];
     let sellerMode = false;
     let activeFilter = "All";
 
     function saveData() {
       localStorage.setItem("cosplaymall_inv_v1", JSON.stringify(inventory));
       localStorage.setItem("cosplaymall_pay_v2", JSON.stringify(payments));
+      localStorage.setItem("cosplaymall_orders_v1", JSON.stringify(orderLogs));
+      updateOrderLogCount();
+    }
+
+    function updateOrderLogCount() {
+      const btn = document.getElementById("orderLogBtn");
+      if (btn) btn.textContent = `Orders (${orderLogs.length})`;
     }
 
     function animeFallbackArt(character) {
@@ -859,7 +951,7 @@
             </select>
           </div>
           <div class="payment-details" id="payPreview"></div>
-          <button type="submit" class="submit-orange" style="margin-top:12px;">Generate Order Summary & Deduct Stock</button>
+          <button type="submit" class="submit-orange" style="margin-top:12px;">Save Order to Log & Deduct Stock</button>
         </form>
 
         <div id="receiptContainer"></div>
@@ -876,8 +968,6 @@
         const total = Number(item.price) * bQty;
 
         item.qty = Math.max(0, Number(item.qty) - bQty);
-        saveData();
-        renderCatalog();
 
         const summaryText =
 `COSPLAYMALL ORDER SUMMARY
@@ -889,16 +979,76 @@ Payment Method: ${method}
 Buyer: ${bName}
 Address: ${bAddr}`;
 
+        const newOrder = {
+          id: Date.now(),
+          createdAt: new Date().toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }),
+          status: "Pending Payment",
+          summary: summaryText
+        };
+
+        orderLogs.unshift(newOrder);
+        saveData();
+        renderCatalog();
+
         document.getElementById("receiptContainer").innerHTML = `
           <div class="box">
-            <h3>Order Ready (Stock Updated)</h3>
+            <h3>Saved to Order Log (Stock Updated)</h3>
             <div class="order-receipt" id="receiptText">${summaryText}</div>
-            <button class="copy-btn" onclick="copyReceipt()">Copy Order Summary</button>
+            <button class="copy-btn" onclick="copyTextById('receiptText')">Copy Order Summary</button>
           </div>
         `;
       });
 
       document.getElementById("orderModal").classList.add("open");
+    }
+
+    function openOrderLogModal() {
+      const body = document.getElementById("orderLogBody");
+      if (orderLogs.length === 0) {
+        body.innerHTML = `<div class="box"><p style="color:#a1a1aa;text-align:center;">Wala pang naka-log na order. Kapag nag-submit ng order ang buyer, lalabas dito ang listahan.</p></div>`;
+      } else {
+        body.innerHTML = orderLogs.map(ord => {
+          const isPaid = ord.status === "Paid / Confirmed";
+          return `
+            <div class="log-card">
+              <div class="log-top">
+                <span class="log-date">🕒 ${ord.createdAt}</span>
+                <button class="badge-status ${isPaid ? "badge-paid" : "badge-pending"}" onclick="toggleOrderStatus(${ord.id})">
+                  ${ord.status} (Tap to switch)
+                </button>
+              </div>
+              <div class="log-details" id="log-txt-${ord.id}">${ord.summary}</div>
+              <div class="log-actions">
+                <button class="edit-btn" onclick="copyTextById('log-txt-${ord.id}')">Copy Summary</button>
+                <button class="del-btn" onclick="deleteOrderLog(${ord.id})">Remove</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+      document.getElementById("orderLogModal").classList.add("open");
+    }
+
+    function toggleOrderStatus(orderId) {
+      orderLogs = orderLogs.map(o => {
+        if (o.id !== orderId) return o;
+        return { ...o, status: o.status === "Paid / Confirmed" ? "Pending Payment" : "Paid / Confirmed" };
+      });
+      saveData();
+      openOrderLogModal();
+    }
+
+    function deleteOrderLog(orderId) {
+      orderLogs = orderLogs.filter(o => o.id !== orderId);
+      saveData();
+      openOrderLogModal();
+    }
+
+    function clearOrderLog() {
+      if (!confirm("Burahin ang lahat ng entries sa Order Log?")) return;
+      orderLogs = [];
+      saveData();
+      openOrderLogModal();
     }
 
     function updatePayPreview() {
@@ -910,8 +1060,8 @@ Address: ${bAddr}`;
       if (method === "GoTyme Bank") box.textContent = "GoTyme Bank:\n" + payments.bank;
     }
 
-    function copyReceipt() {
-      const txt = document.getElementById("receiptText")?.textContent;
+    function copyTextById(elId) {
+      const txt = document.getElementById(elId)?.textContent;
       if (!txt) return;
       navigator.clipboard?.writeText(txt).catch(() => {});
       alert("Na-copy na ang Order Summary!");
@@ -967,3 +1117,67 @@ Address: ${bAddr}`;
       } else {
         inventory.unshift(entry);
       }
+
+      saveData();
+      closeModal("inventoryModal");
+      renderCatalog();
+    });
+
+    function openPaymentSettings() {
+      document.getElementById("payGcash").value = payments.gcash;
+      document.getElementById("payMaya").value = payments.maya;
+      document.getElementById("payBank").value = payments.bank;
+      document.getElementById("paymentSettingsModal").classList.add("open");
+    }
+
+    document.getElementById("paymentForm").addEventListener("submit", e => {
+      e.preventDefault();
+      payments = {
+        gcash: document.getElementById("payGcash").value.trim(),
+        maya: document.getElementById("payMaya").value.trim(),
+        bank: document.getElementById("payBank").value.trim()
+      };
+      saveData();
+      closeModal("paymentSettingsModal");
+      alert("Na-save na ang GCash, Maya, at GoTyme Bank details mo!");
+    });
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderCatalog);
+
+    document.querySelectorAll(".pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter;
+        renderCatalog();
+      });
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById("installBtn");
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = "inline-block";
+    });
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = "none";
+    });
+
+    updateOrderLogCount();
+    renderCatalog();
+  </script>
+</body>
+</html>
