@@ -730,6 +730,7 @@
       </div>
       <div class="header-actions">
         <button id="installBtn" class="btn-ghost">Install</button>
+        <button id="authBtn" class="btn-ghost" onclick="handleAuthButton()">Sign In</button>
         <button id="orderLogBtn" class="btn-ghost" onclick="openOrderLogModal()">🔒 Orders (0)</button>
         <button id="sellerToggleBtn" class="btn-ghost" onclick="toggleSellerMode()">🔒 Seller: OFF</button>
         <button class="btn-orange" onclick="openAddModal()">+ Add Item</button>
@@ -766,6 +767,40 @@
   </main>
 
   <button class="fab-chat" onclick="openInquiryModal('')">💬 Ask Seller</button>
+
+  <div class="modal" id="authModal">
+    <div class="modal-head">
+      <div class="modal-head-left">
+        <button class="back-btn" onclick="closeModal('authModal')">← Back</button>
+        <h2 style="font-size: 15px;">Sign In to CosplayMall</h2>
+      </div>
+    </div>
+    <div class="modal-body">
+      <form id="authForm" class="box">
+        <h3>Account Sign In</h3>
+        <div class="form-group">
+          <label>Name or Cosplay Handle</label>
+          <input type="text" id="authName" placeholder="e.g., Ned / @ned.cos" required />
+        </div>
+        <div class="form-group">
+          <label>Email or Mobile (Optional)</label>
+          <input type="text" id="authContact" placeholder="e.g., nedestacio747@gmail.com or 09XX-XXX-XXXX" />
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <select id="authRole">
+            <option value="Buyer">Buyer</option>
+            <option value="Seller">Seller (Requires PIN)</option>
+          </select>
+        </div>
+        <div class="form-group" id="authPinGroup" style="display:none;">
+          <label>Seller PIN</label>
+          <input type="password" id="authPin" placeholder="Enter Seller PIN" />
+        </div>
+        <button type="submit" class="submit-orange">Sign In</button>
+      </form>
+    </div>
+  </div>
 
   <div class="modal" id="inquiryModal">
     <div class="modal-head">
@@ -970,10 +1005,74 @@
     let inventory = JSON.parse(localStorage.getItem("cosplaymall_inv_v1")) || defaultItems;
     let payments = Object.assign({}, defaultPayments, JSON.parse(localStorage.getItem("cosplaymall_pay_v3")) || {});
     let orderLogs = JSON.parse(localStorage.getItem("cosplaymall_orders_v1")) || [];
+    let currentUser = JSON.parse(localStorage.getItem("cosplaymall_user_v1")) || null;
     let currentDraftImage = "";
     let sellerUnlocked = false;
     let sellerMode = false;
     let activeFilter = "All";
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function saveUserSession() {
+      if (currentUser) {
+        localStorage.setItem("cosplaymall_user_v1", JSON.stringify(currentUser));
+      } else {
+        localStorage.removeItem("cosplaymall_user_v1");
+      }
+    }
+
+    function handleAuthButton() {
+      if (currentUser) {
+        signOutUser();
+      } else {
+        openAuthModal();
+      }
+    }
+
+    function openAuthModal() {
+      document.getElementById("authForm").reset();
+      if (currentUser) {
+        document.getElementById("authName").value = currentUser.name || "";
+        document.getElementById("authContact").value = currentUser.contact || "";
+        document.getElementById("authRole").value = currentUser.role || "Buyer";
+      }
+      toggleAuthPinField();
+      document.getElementById("authModal").classList.add("open");
+    }
+
+    function toggleAuthPinField() {
+      const role = document.getElementById("authRole").value;
+      document.getElementById("authPinGroup").style.display = role === "Seller" ? "block" : "none";
+    }
+
+    function signOutUser() {
+      currentUser = null;
+      sellerUnlocked = false;
+      sellerMode = false;
+      saveUserSession();
+      updateAuthUI();
+      updateSellerUI();
+      renderCatalog();
+    }
+
+    function updateAuthUI() {
+      const authBtn = document.getElementById("authBtn");
+      if (!authBtn) return;
+      if (currentUser) {
+        authBtn.textContent = "Sign Out";
+        authBtn.classList.add("active-mode");
+      } else {
+        authBtn.textContent = "Sign In";
+        authBtn.classList.remove("active-mode");
+      }
+    }
 
     function verifySellerPin() {
       if (sellerUnlocked) return true;
@@ -990,6 +1089,11 @@
     function lockSellerSession() {
       sellerUnlocked = false;
       sellerMode = false;
+      if (currentUser && currentUser.role === "Seller") {
+        currentUser.role = "Buyer";
+        saveUserSession();
+        updateAuthUI();
+      }
       updateSellerUI();
       renderCatalog();
     }
@@ -1054,6 +1158,36 @@
       });
     }
 
+    document.getElementById("authRole").addEventListener("change", toggleAuthPinField);
+
+    document.getElementById("authForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const name = document.getElementById("authName").value.trim();
+      const contact = document.getElementById("authContact").value.trim();
+      const role = document.getElementById("authRole").value;
+      const pin = document.getElementById("authPin").value.trim();
+
+      if (!name) return;
+
+      if (role === "Seller") {
+        if (pin !== SELLER_PIN) {
+          alert("Maling Seller PIN. Hindi na-unlock ang Seller mode.");
+          return;
+        }
+        sellerUnlocked = true;
+        sellerMode = true;
+      } else {
+        sellerMode = false;
+      }
+
+      currentUser = { name, contact, role };
+      saveUserSession();
+      updateAuthUI();
+      updateSellerUI();
+      renderCatalog();
+      closeModal("authModal");
+    });
+
     document.getElementById("invImageFile").addEventListener("change", async e => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -1066,7 +1200,7 @@
     });
 
     function animeFallbackArt(character) {
-      const initial = (character || "CM").trim().slice(0, 2).toUpperCase();
+      const initial = escapeHtml((character || "CM").trim().slice(0, 2).toUpperCase());
       return `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%, rgba(255,106,0,0.22), #101015 72%);">
         <div style="width:56px;height:56px;border-radius:14px;border:2px solid #ff6a00;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#ff8c24;box-shadow:0 0 18px rgba(255,106,0,0.25);">${initial}</div>
         <div style="margin-top:8px;font-size:10px;letter-spacing:1.4px;color:#a1a1aa;text-transform:uppercase;">CosplayMall Anime Line</div>
@@ -1076,14 +1210,18 @@
     function updateSellerUI() {
       const btn = document.getElementById("sellerToggleBtn");
       const hint = document.getElementById("modeHint");
+      const userPrefix = currentUser
+        ? `Signed in: ${escapeHtml(currentUser.name)} • `
+        : "";
+
       if (sellerMode && sellerUnlocked) {
         btn.textContent = "Seller: ON";
         btn.classList.add("active-mode");
-        hint.innerHTML = `Seller Controls Active • <a href="#" onclick="event.preventDefault();openPaymentSettings();" style="color:#ff8c24;text-decoration:underline;">Accounts & Chat</a> • <a href="#" onclick="event.preventDefault();lockSellerSession();" style="color:#f87171;text-decoration:underline;">Lock Seller</a>`;
+        hint.innerHTML = `${userPrefix}Seller Controls Active • <a href="#" onclick="event.preventDefault();openPaymentSettings();" style="color:#ff8c24;text-decoration:underline;">Accounts & Chat</a> • <a href="#" onclick="event.preventDefault();lockSellerSession();" style="color:#f87171;text-decoration:underline;">Lock Seller</a>`;
       } else {
         btn.textContent = sellerUnlocked ? "Seller: OFF" : "🔒 Seller: OFF";
         btn.classList.remove("active-mode");
-        hint.textContent = "Buyer Catalog View";
+        hint.textContent = `${currentUser ? `Signed in: ${currentUser.name} • ` : ""}Buyer Catalog View`;
       }
       updateOrderLogCount();
     }
@@ -1129,7 +1267,7 @@
         card.className = "product-card";
 
         const visual = item.image
-          ? `<img src="${item.image}" alt="${item.name}" />`
+          ? `<img src="${item.image}" alt="${escapeHtml(item.name)}" />`
           : animeFallbackArt(item.character);
 
         const safeLabel = `${item.name} (${item.character})`.replace(/'/g, "\\'");
@@ -1137,16 +1275,16 @@
         card.innerHTML = `
           <div class="product-visual">
             ${visual}
-            <span class="status-chip ${isPreorder ? "chip-preorder" : "chip-instock"}">${item.type}</span>
-            <span class="qty-chip">Qty: ${item.qty}</span>
+            <span class="status-chip ${isPreorder ? "chip-preorder" : "chip-instock"}">${escapeHtml(item.type)}</span>
+            <span class="qty-chip">Qty: ${Number(item.qty)}</span>
           </div>
           <div class="product-body">
-            <div class="anime-title">✦ ${item.character}</div>
-            <h3>${item.name}</h3>
-            <p class="product-desc">${item.note || "Complete character cosplay outfit."}</p>
+            <div class="anime-title">✦ ${escapeHtml(item.character)}</div>
+            <h3>${escapeHtml(item.name)}</h3>
+            <p class="product-desc">${escapeHtml(item.note || "Complete character cosplay outfit.")}</p>
             <div class="meta-row">
               <span class="price">₱${Number(item.price).toLocaleString()}</span>
-              <span class="lead-time">⏱ ${item.leadTime}</span>
+              <span class="lead-time">⏱ ${escapeHtml(item.leadTime)}</span>
             </div>
             <div class="card-btns">
               <button class="order-btn" ${outOfStock ? "disabled" : ""} onclick="openOrderModal(${item.id})">
@@ -1166,6 +1304,12 @@
 
     function openInquiryModal(itemLabel) {
       document.getElementById("inqItem").value = itemLabel || "";
+      if (currentUser && !document.getElementById("inqName").value.trim()) {
+        document.getElementById("inqName").value = currentUser.name || "";
+      }
+      if (currentUser && !document.getElementById("inqContact").value.trim()) {
+        document.getElementById("inqContact").value = currentUser.contact || "";
+      }
       document.getElementById("inquiryModal").classList.add("open");
     }
 
@@ -1215,16 +1359,16 @@
       body.innerHTML = `
         <div class="box">
           <h3>Outfit Details</h3>
-          <p style="font-size:16px;font-weight:800;margin-bottom:4px;">${item.name}</p>
-          <p style="font-size:13px;color:#ff8c24;font-weight:700;">₱${Number(item.price).toLocaleString()} each • Available Stock: ${item.qty}</p>
-          <p style="font-size:12px;color:#fbbf24;margin-top:4px;">⏱ Completion / Pre-order Time: ${item.leadTime}</p>
+          <p style="font-size:16px;font-weight:800;margin-bottom:4px;">${escapeHtml(item.name)}</p>
+          <p style="font-size:13px;color:#ff8c24;font-weight:700;">₱${Number(item.price).toLocaleString()} each • Available Stock: ${Number(item.qty)}</p>
+          <p style="font-size:12px;color:#fbbf24;margin-top:4px;">⏱ Completion / Pre-order Time: ${escapeHtml(item.leadTime)}</p>
         </div>
 
         <form id="orderForm" class="box">
           <h3>Buyer Order & Payment Method</h3>
           <div class="form-group">
             <label>Buyer Name / Cosplay Alias</label>
-            <input type="text" id="buyerName" placeholder="e.g., Kenji / @kenji.cos" required />
+            <input type="text" id="buyerName" placeholder="e.g., Kenji / @kenji.cos" value="${escapeHtml(currentUser?.name || "")}" required />
           </div>
           <div class="form-group">
             <label>Size & Quantity</label>
@@ -1288,7 +1432,7 @@ Address: ${bAddr}`;
         document.getElementById("receiptContainer").innerHTML = `
           <div class="box">
             <h3>Saved to Order Log (Stock Updated)</h3>
-            <div class="order-receipt" id="receiptText">${summaryText}</div>
+            <div class="order-receipt" id="receiptText">${escapeHtml(summaryText)}</div>
             <button class="copy-btn" onclick="copyTextById('receiptText')">Copy Order Summary</button>
           </div>
         `;
@@ -1309,12 +1453,12 @@ Address: ${bAddr}`;
           return `
             <div class="log-card">
               <div class="log-top">
-                <span class="log-date">🕒 ${ord.createdAt}</span>
+                <span class="log-date">🕒 ${escapeHtml(ord.createdAt)}</span>
                 <button class="badge-status ${isPaid ? "badge-paid" : "badge-pending"}" onclick="toggleOrderStatus(${ord.id})">
-                  ${ord.status} (Tap to switch)
+                  ${escapeHtml(ord.status)} (Tap to switch)
                 </button>
               </div>
-              <div class="log-details" id="log-txt-${ord.id}">${ord.summary}</div>
+              <div class="log-details" id="log-txt-${ord.id}">${escapeHtml(ord.summary)}</div>
               <div class="log-actions">
                 <button class="edit-btn" onclick="copyTextById('log-txt-${ord.id}')">Copy Summary</button>
                 <button class="del-btn" onclick="deleteOrderLog(${ord.id})">Remove</button>
@@ -1498,6 +1642,7 @@ Address: ${bAddr}`;
       installBtn.style.display = "none";
     });
 
+    updateAuthUI();
     updateSellerUI();
     renderCatalog();
   </script>
