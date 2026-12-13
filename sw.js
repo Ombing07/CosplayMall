@@ -1,4 +1,4 @@
-const CACHE_NAME = "cosplaymall-pwa-v2";
+const CACHE_NAME = "cosplaymall-pwa-v3";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", event => {
