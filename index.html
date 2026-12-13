@@ -41,7 +41,6 @@
       padding-bottom: 90px;
     }
 
-    /* Anime Accent Top Bar */
     .anime-strip {
       height: 4px;
       background: linear-gradient(90deg, #ff4500, #ff8c00, #ffb703);
@@ -203,7 +202,6 @@
       padding: 16px;
     }
 
-    /* Anime Hero Banner */
     .hero-banner {
       position: relative;
       background: linear-gradient(135deg, #17171d 0%, #24140a 100%);
@@ -419,7 +417,6 @@
       cursor: pointer;
     }
 
-    /* Modals */
     .modal {
       display: none;
       position: fixed;
@@ -593,7 +590,7 @@
       <div>
         <span class="hero-tag">✦ Cosplay Seller Hub</span>
         <h2>Gear Up For Your Next Con</h2>
-        <p>Manual stock & pre-order lead times with GCash, Maya, and Bank Transfer.</p>
+        <p>Manual stock & pre-order lead times with GCash, Maya, and GoTyme Bank.</p>
       </div>
     </div>
 
@@ -605,7 +602,6 @@
     <div class="catalog-grid" id="catalogGrid"></div>
   </main>
 
-  <!-- Order & Payment Modal -->
   <div class="modal" id="orderModal">
     <div class="modal-head">
       <button class="back-btn" onclick="closeModal('orderModal')">← Back</button>
@@ -614,7 +610,6 @@
     <div class="modal-body" id="orderModalBody"></div>
   </div>
 
-  <!-- Add / Edit Manual Inventory Modal -->
   <div class="modal" id="inventoryModal">
     <div class="modal-head">
       <button class="back-btn" onclick="closeModal('inventoryModal')">← Cancel</button>
@@ -663,7 +658,6 @@
     </div>
   </div>
 
-  <!-- Payment Settings Modal -->
   <div class="modal" id="paymentSettingsModal">
     <div class="modal-head">
       <button class="back-btn" onclick="closeModal('paymentSettingsModal')">← Back</button>
@@ -671,17 +665,17 @@
     </div>
     <div class="modal-body">
       <form id="paymentForm" class="box">
-        <h3>Update GCash, Maya & Bank Transfer Details</h3>
+        <h3>Update GCash, Maya & GoTyme Bank Details</h3>
         <div class="form-group">
-          <label>GCash Account Name & Number</label>
+          <label>GCash Account Number</label>
           <input type="text" id="payGcash" required />
         </div>
         <div class="form-group">
-          <label>Maya Account Name & Number</label>
+          <label>Maya Account Number</label>
           <input type="text" id="payMaya" required />
         </div>
         <div class="form-group">
-          <label>Bank Transfer (Bank Name, Account Name & Account #)</label>
+          <label>GoTyme Bank Account Number</label>
           <textarea id="payBank" rows="2" required></textarea>
         </div>
         <button type="submit" class="submit-orange">Save Payment Info</button>
@@ -727,19 +721,19 @@
     ];
 
     const defaultPayments = {
-      gcash: "CosplayMall PH — 0917 000 0000",
-      maya: "CosplayMall PH — 0918 000 0000",
-      bank: "BDO / UnionBank — CosplayMall PH (Acct: 0000-0000-00)"
+      gcash: "09305267955",
+      maya: "09305267955",
+      bank: "GoTyme Bank — 011608585295"
     };
 
     let inventory = JSON.parse(localStorage.getItem("cosplaymall_inv_v1")) || defaultItems;
-    let payments = JSON.parse(localStorage.getItem("cosplaymall_pay_v1")) || defaultPayments;
+    let payments = JSON.parse(localStorage.getItem("cosplaymall_pay_v2")) || defaultPayments;
     let sellerMode = false;
     let activeFilter = "All";
 
     function saveData() {
       localStorage.setItem("cosplaymall_inv_v1", JSON.stringify(inventory));
-      localStorage.setItem("cosplaymall_pay_v1", JSON.stringify(payments));
+      localStorage.setItem("cosplaymall_pay_v2", JSON.stringify(payments));
     }
 
     function animeFallbackArt(character) {
@@ -861,7 +855,7 @@
             <select id="payMethod" onchange="updatePayPreview()">
               <option value="GCash">GCash</option>
               <option value="Maya">Maya</option>
-              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="GoTyme Bank">GoTyme Bank</option>
             </select>
           </div>
           <div class="payment-details" id="payPreview"></div>
@@ -911,9 +905,9 @@ Address: ${bAddr}`;
       const method = document.getElementById("payMethod")?.value;
       const box = document.getElementById("payPreview");
       if (!box || !method) return;
-      if (method === "GCash") box.textContent = "GCash Details:\n" + payments.gcash;
-      if (method === "Maya") box.textContent = "Maya Details:\n" + payments.maya;
-      if (method === "Bank Transfer") box.textContent = "Bank Transfer Details:\n" + payments.bank;
+      if (method === "GCash") box.textContent = "GCash Number:\n" + payments.gcash;
+      if (method === "Maya") box.textContent = "Maya Number:\n" + payments.maya;
+      if (method === "GoTyme Bank") box.textContent = "GoTyme Bank:\n" + payments.bank;
     }
 
     function copyReceipt() {
@@ -973,66 +967,3 @@ Address: ${bAddr}`;
       } else {
         inventory.unshift(entry);
       }
-
-      saveData();
-      closeModal("inventoryModal");
-      renderCatalog();
-    });
-
-    function openPaymentSettings() {
-      document.getElementById("payGcash").value = payments.gcash;
-      document.getElementById("payMaya").value = payments.maya;
-      document.getElementById("payBank").value = payments.bank;
-      document.getElementById("paymentSettingsModal").classList.add("open");
-    }
-
-    document.getElementById("paymentForm").addEventListener("submit", e => {
-      e.preventDefault();
-      payments = {
-        gcash: document.getElementById("payGcash").value.trim(),
-        maya: document.getElementById("payMaya").value.trim(),
-        bank: document.getElementById("payBank").value.trim()
-      };
-      saveData();
-      closeModal("paymentSettingsModal");
-      alert("Na-save na ang GCash, Maya, at Bank Transfer details mo!");
-    });
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove("open");
-    }
-
-    document.getElementById("searchInput").addEventListener("input", renderCatalog);
-
-    document.querySelectorAll(".pill").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        activeFilter = btn.dataset.filter;
-        renderCatalog();
-      });
-    });
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
-    }
-
-    let deferredPrompt;
-    const installBtn = document.getElementById("installBtn");
-    window.addEventListener("beforeinstallprompt", e => {
-      e.preventDefault();
-      deferredPrompt = e;
-      installBtn.style.display = "inline-block";
-    });
-    installBtn.addEventListener("click", async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      installBtn.style.display = "none";
-    });
-
-    renderCatalog();
-  </script>
-</body>
-</html>
