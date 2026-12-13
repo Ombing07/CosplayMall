@@ -279,7 +279,7 @@
 
     .product-visual {
       background: #101015;
-      height: 165px;
+      height: 175px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -542,11 +542,49 @@
       font-family: inherit;
     }
 
+    .form-group input[type="file"] {
+      padding: 8px;
+      font-size: 13px;
+    }
+
     .form-group input:focus,
     .form-group select:focus,
     .form-group textarea:focus {
       outline: none;
       border-color: var(--orange);
+    }
+
+    .img-preview-box {
+      margin-top: 10px;
+      background: #0f0f13;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: none;
+    }
+
+    .img-preview-box.show {
+      display: block;
+    }
+
+    .img-preview-box img {
+      width: 100%;
+      max-height: 180px;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .mini-clear-btn {
+      margin-top: 8px;
+      background: rgba(239, 68, 68, 0.14);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .submit-orange {
@@ -796,7 +834,7 @@
       </div>
     </div>
     <div class="modal-body">
-      <form id="inventoryForm">
+      <form id="inventoryForm" class="box">
         <input type="hidden" id="editId" />
         <div class="form-group">
           <label>Cosplay Outfit Name</label>
@@ -830,8 +868,12 @@
           <input type="text" id="invNote" placeholder="e.g., Sizes XS-XXL, includes top, pants, belt, haori" />
         </div>
         <div class="form-group">
-          <label>Outfit Photo URL (Optional)</label>
-          <input type="url" id="invImage" placeholder="https://... (leave blank for anime emblem card)" />
+          <label>Outfit Photo from Phone Gallery (Optional)</label>
+          <input type="file" id="invImageFile" accept="image/*" />
+          <div class="img-preview-box" id="invPreviewBox">
+            <img id="invPreviewImg" src="" alt="Selected costume preview" />
+            <button type="button" class="mini-clear-btn" onclick="clearSelectedImage()">Remove Photo</button>
+          </div>
         </div>
         <button type="submit" class="submit-orange">Save to CosplayMall Inventory</button>
       </form>
@@ -928,6 +970,7 @@
     let inventory = JSON.parse(localStorage.getItem("cosplaymall_inv_v1")) || defaultItems;
     let payments = Object.assign({}, defaultPayments, JSON.parse(localStorage.getItem("cosplaymall_pay_v3")) || {});
     let orderLogs = JSON.parse(localStorage.getItem("cosplaymall_orders_v1")) || [];
+    let currentDraftImage = "";
     let sellerUnlocked = false;
     let sellerMode = false;
     let activeFilter = "All";
@@ -952,10 +995,16 @@
     }
 
     function saveData() {
-      localStorage.setItem("cosplaymall_inv_v1", JSON.stringify(inventory));
-      localStorage.setItem("cosplaymall_pay_v3", JSON.stringify(payments));
-      localStorage.setItem("cosplaymall_orders_v1", JSON.stringify(orderLogs));
-      updateOrderLogCount();
+      try {
+        localStorage.setItem("cosplaymall_inv_v1", JSON.stringify(inventory));
+        localStorage.setItem("cosplaymall_pay_v3", JSON.stringify(payments));
+        localStorage.setItem("cosplaymall_orders_v1", JSON.stringify(orderLogs));
+        updateOrderLogCount();
+        return true;
+      } catch (err) {
+        alert("Puno na ang storage ng browser para sa mga larawan. Mag-delete ng ilang item o gumamit ng mas maliit na image.");
+        return false;
+      }
     }
 
     function updateOrderLogCount() {
@@ -964,6 +1013,57 @@
         btn.textContent = sellerUnlocked ? `Orders (${orderLogs.length})` : `🔒 Orders (${orderLogs.length})`;
       }
     }
+
+    function setImagePreview(dataUrl) {
+      currentDraftImage = dataUrl || "";
+      const box = document.getElementById("invPreviewBox");
+      const img = document.getElementById("invPreviewImg");
+      if (currentDraftImage) {
+        img.src = currentDraftImage;
+        box.classList.add("show");
+      } else {
+        img.src = "";
+        box.classList.remove("show");
+      }
+    }
+
+    function clearSelectedImage() {
+      document.getElementById("invImageFile").value = "";
+      setImagePreview("");
+    }
+
+    function compressGalleryFile(file, maxWidth = 800, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("invImageFile").addEventListener("change", async e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressGalleryFile(file);
+        setImagePreview(compressed);
+      } catch (_) {
+        alert("Hindi mabasa ang napiling larawan. Subukan ang ibang photo sa gallery.");
+      }
+    });
 
     function animeFallbackArt(character) {
       const initial = (character || "CM").trim().slice(0, 2).toUpperCase();
@@ -1276,6 +1376,7 @@ Address: ${bAddr}`;
       document.getElementById("inventoryForm").reset();
       document.getElementById("editId").value = "";
       document.getElementById("invQty").value = "5";
+      setImagePreview("");
       document.getElementById("inventoryModal").classList.add("open");
     }
 
@@ -1292,7 +1393,8 @@ Address: ${bAddr}`;
       document.getElementById("invType").value = item.type;
       document.getElementById("invLeadTime").value = item.leadTime;
       document.getElementById("invNote").value = item.note || "";
-      document.getElementById("invImage").value = item.image || "";
+      document.getElementById("invImageFile").value = "";
+      setImagePreview(item.image || "");
       document.getElementById("inventoryModal").classList.add("open");
     }
 
@@ -1307,6 +1409,8 @@ Address: ${bAddr}`;
       e.preventDefault();
       if (!verifySellerPin()) return;
       const editId = document.getElementById("editId").value;
+      const previousInventory = inventory.slice();
+
       const entry = {
         id: editId ? Number(editId) : Date.now(),
         name: document.getElementById("invName").value.trim(),
@@ -1316,7 +1420,7 @@ Address: ${bAddr}`;
         type: document.getElementById("invType").value,
         leadTime: document.getElementById("invLeadTime").value.trim(),
         note: document.getElementById("invNote").value.trim(),
-        image: document.getElementById("invImage").value.trim()
+        image: currentDraftImage
       };
 
       if (editId) {
@@ -1325,7 +1429,10 @@ Address: ${bAddr}`;
         inventory.unshift(entry);
       }
 
-      saveData();
+      if (!saveData()) {
+        inventory = previousInventory;
+        return;
+      }
       closeModal("inventoryModal");
       renderCatalog();
     });
