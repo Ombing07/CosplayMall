@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0a0c" />
+  <title>CosplayMall</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg-main: #0a0a0c;
+      --bg-card: #141418;
+      --bg-elevated: #1e1e26;
+      --orange: #ff6a00;
+      --orange-bright: #ff8c24;
+      --orange-soft: rgba(255, 106, 0, 0.14);
+      --text-main: #f8fafc;
+      --text-muted: #a1a1aa;
+      --border: #2a2a35;
+      --success: #22c55e;
+      --preorder: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-main);
+      background-image:
+        radial-gradient(circle at 85% 8%, rgba(255, 106, 0, 0.16), transparent 36%),
+        linear-gradient(rgba(255, 106, 0, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 106, 0, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px, 24px 24px;
+      color: var(--text-main);
+      line-height: 1.5;
+      padding-bottom: 90px;
+    }
+
+    /* Anime Accent Top Bar */
+    .anime-strip {
+      height: 4px;
+      background: linear-gradient(90deg, #ff4500, #ff8c00, #ffb703);
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(10, 10, 12, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--orange), #ff3d00);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 17px;
+      color: #0a0a0c;
+      box-shadow: 0 0 14px rgba(255, 106, 0, 0.4);
+    }
+
+    .brand h1 {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .brand h1 span {
+      color: var(--orange);
+    }
+
+    .brand small {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .btn-ghost {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-ghost.active-mode {
+      border-color: var(--orange);
+      color: var(--orange);
+      background: var(--orange-soft);
+    }
+
+    .btn-orange {
+      background: var(--orange);
+      color: #0a0a0c;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    #installBtn {
+      display: none;
+    }
+
+    .search-box {
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 10px 12px 10px 36px;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--orange);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .pills::-webkit-scrollbar { display: none; }
+
+    .pill {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: var(--orange);
+      color: #0a0a0c;
+      border-color: var(--orange);
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Anime Hero Banner */
+    .hero-banner {
+      position: relative;
+      background: linear-gradient(135deg, #17171d 0%, #24140a 100%);
+      border: 1px solid rgba(255, 106, 0, 0.35);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      overflow: hidden;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hero-banner::after {
+      content: "✦";
+      position: absolute;
+      right: 14px;
+      bottom: -8px;
+      font-size: 72px;
+      color: rgba(255, 106, 0, 0.12);
+      pointer-events: none;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--orange);
+      background: var(--orange-soft);
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+
+    .hero-banner h2 {
+      font-size: 17px;
+      margin-bottom: 4px;
+    }
+
+    .hero-banner p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .catalog-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .product-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--orange);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .product-visual {
+      background: #101015;
+      height: 165px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .product-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .status-chip {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .chip-preorder {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .chip-instock {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .qty-chip {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(10, 10, 12, 0.85);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .product-body {
+      padding: 14px;
+    }
+
+    .anime-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--orange);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 3px;
+    }
+
+    .product-body h3 {
+      font-size: 17px;
+      margin-bottom: 6px;
+    }
+
+    .product-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .price {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--orange-bright);
+    }
+
+    .lead-time {
+      font-size: 12px;
+      color: #fbbf24;
+      font-weight: 600;
+    }
+
+    .card-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .order-btn {
+      flex: 1;
+      background: var(--orange);
+      color: #0a0a0c;
+      border: none;
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .order-btn:disabled {
+      background: #27272a;
+      color: #71717a;
+      cursor: not-allowed;
+    }
+
+    .edit-btn {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .del-btn {
+      background: rgba(239, 68, 68, 0.14);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Modals */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--bg-main);
+      overflow-y: auto;
+      padding-bottom: 48px;
+    }
+
+    .modal.open { display: block; }
+
+    .modal-head {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(10, 10, 12, 0.95);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .back-btn {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .box h3 {
+      font-size: 14px;
+      color: var(--orange);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--orange);
+    }
+
+    .submit-orange {
+      width: 100%;
+      background: var(--orange);
+      color: #0a0a0c;
+      border: none;
+      padding: 13px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .payment-details {
+      background: #0f0f13;
+      border: 1px dashed rgba(255, 106, 0, 0.5);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      margin-top: 8px;
+      white-space: pre-line;
+      color: #e4e4e7;
+    }
+
+    .order-receipt {
+      background: #0f0f13;
+      border: 1px solid var(--orange);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      white-space: pre-line;
+      margin-top: 12px;
+      color: #fef3c7;
+    }
+
+    .copy-btn {
+      width: 100%;
+      margin-top: 10px;
+      background: var(--bg-elevated);
+      color: var(--orange);
+      border: 1px solid var(--orange);
+      padding: 10px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="anime-strip"></div>
+
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-badge">CM</div>
+        <div>
+          <h1>Cosplay<span>Mall</span></h1>
+          <small>Anime Character Outfits & Pre-Orders</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="installBtn" class="btn-ghost">Install</button>
+        <button id="sellerToggleBtn" class="btn-ghost" onclick="toggleSellerMode()">Seller Mode: OFF</button>
+        <button class="btn-orange" onclick="openAddModal()">+ Add Item</button>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <span class="search-icon">🔎</span>
+      <input type="text" id="searchInput" placeholder="Search anime, character, or cosplay outfit..." />
+    </div>
+
+    <div class="pills" id="filterPills">
+      <button class="pill active" data-filter="All">All Outfits</button>
+      <button class="pill" data-filter="Pre-Order">Pre-Order</button>
+      <button class="pill" data-filter="In Stock">On-Hand / Ready</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero-banner">
+      <div>
+        <span class="hero-tag">✦ Cosplay Seller Hub</span>
+        <h2>Gear Up For Your Next Con</h2>
+        <p>Manual stock & pre-order lead times with GCash, Maya, and Bank Transfer.</p>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <span id="catalogCount">Cosplay Catalog</span>
+      <span id="modeHint">Buyer Catalog View</span>
+    </div>
+
+    <div class="catalog-grid" id="catalogGrid"></div>
+  </main>
+
+  <!-- Order & Payment Modal -->
+  <div class="modal" id="orderModal">
+    <div class="modal-head">
+      <button class="back-btn" onclick="closeModal('orderModal')">← Back</button>
+      <h2 id="orderModalTitle" style="font-size: 15px;">Order Cosplay</h2>
+    </div>
+    <div class="modal-body" id="orderModalBody"></div>
+  </div>
+
+  <!-- Add / Edit Manual Inventory Modal -->
+  <div class="modal" id="inventoryModal">
+    <div class="modal-head">
+      <button class="back-btn" onclick="closeModal('inventoryModal')">← Cancel</button>
+      <h2 id="invModalTitle" style="font-size: 15px;">Add Manual Inventory</h2>
+    </div>
+    <div class="modal-body">
+      <form id="inventoryForm">
+        <input type="hidden" id="editId" />
+        <div class="form-group">
+          <label>Cosplay Outfit Name</label>
+          <input type="text" id="invName" placeholder="e.g., Full Cosplay Costume Set + Wig" required />
+        </div>
+        <div class="form-group">
+          <label>Anime / Character</label>
+          <input type="text" id="invCharacter" placeholder="e.g., Demon Slayer - Tanjiro Kamado" required />
+        </div>
+        <div class="form-group">
+          <label>Price (₱ PHP)</label>
+          <input type="number" id="invPrice" min="1" step="0.01" placeholder="1850" required />
+        </div>
+        <div class="form-group">
+          <label>Available Quantity (Stock)</label>
+          <input type="number" id="invQty" min="0" value="5" required />
+        </div>
+        <div class="form-group">
+          <label>Order Type</label>
+          <select id="invType">
+            <option value="Pre-Order">Pre-Order</option>
+            <option value="In Stock">In Stock</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Pre-Order / Processing Time (Gaano katagal matapos)</label>
+          <input type="text" id="invLeadTime" placeholder="e.g., 2 to 3 weeks production" required />
+        </div>
+        <div class="form-group">
+          <label>Sizes / Inclusions Note</label>
+          <input type="text" id="invNote" placeholder="e.g., Sizes XS-XXL, includes top, pants, belt, haori" />
+        </div>
+        <div class="form-group">
+          <label>Outfit Photo URL (Optional)</label>
+          <input type="url" id="invImage" placeholder="https://... (leave blank for anime emblem card)" />
+        </div>
+        <button type="submit" class="submit-orange">Save to CosplayMall Inventory</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Payment Settings Modal -->
+  <div class="modal" id="paymentSettingsModal">
+    <div class="modal-head">
+      <button class="back-btn" onclick="closeModal('paymentSettingsModal')">← Back</button>
+      <h2 style="font-size: 15px;">Seller Payment Accounts</h2>
+    </div>
+    <div class="modal-body">
+      <form id="paymentForm" class="box">
+        <h3>Update GCash, Maya & Bank Transfer Details</h3>
+        <div class="form-group">
+          <label>GCash Account Name & Number</label>
+          <input type="text" id="payGcash" required />
+        </div>
+        <div class="form-group">
+          <label>Maya Account Name & Number</label>
+          <input type="text" id="payMaya" required />
+        </div>
+        <div class="form-group">
+          <label>Bank Transfer (Bank Name, Account Name & Account #)</label>
+          <textarea id="payBank" rows="2" required></textarea>
+        </div>
+        <button type="submit" class="submit-orange">Save Payment Info</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const defaultItems = [
+      {
+        id: 1,
+        name: "Haori & Uniform Cosplay Set",
+        character: "Demon Slayer — Kamado Tanjiro",
+        price: 1650,
+        qty: 8,
+        type: "Pre-Order",
+        leadTime: "10–14 days tailoring & shipping",
+        note: "Sizes S–XL available; includes checkered haori, uniform, and leg wraps.",
+        image: ""
+      },
+      {
+        id: 2,
+        name: "Cyber Runner Jacket & Harness Set",
+        character: "Cyberpunk Edgerunners — David Martinez",
+        price: 2200,
+        qty: 4,
+        type: "In Stock",
+        leadTime: "Ready to ship in 1–2 days",
+        note: "Faux leather cropped jacket with adjustable straps.",
+        image: ""
+      },
+      {
+        id: 3,
+        name: "Sorcerer Coat & Eye Bandage Pack",
+        character: "Jujutsu Kaisen — Gojo Satoru",
+        price: 1490,
+        qty: 6,
+        type: "Pre-Order",
+        leadTime: "7–10 days production",
+        note: "High-collar black jacket + prop blindfold.",
+        image: ""
+      }
+    ];
+
+    const defaultPayments = {
+      gcash: "CosplayMall PH — 0917 000 0000",
+      maya: "CosplayMall PH — 0918 000 0000",
+      bank: "BDO / UnionBank — CosplayMall PH (Acct: 0000-0000-00)"
+    };
+
+    let inventory = JSON.parse(localStorage.getItem("cosplaymall_inv_v1")) || defaultItems;
+    let payments = JSON.parse(localStorage.getItem("cosplaymall_pay_v1")) || defaultPayments;
+    let sellerMode = false;
+    let activeFilter = "All";
+
+    function saveData() {
+      localStorage.setItem("cosplaymall_inv_v1", JSON.stringify(inventory));
+      localStorage.setItem("cosplaymall_pay_v1", JSON.stringify(payments));
+    }
+
+    function animeFallbackArt(character) {
+      const initial = (character || "CM").trim().slice(0, 2).toUpperCase();
+      return `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%, rgba(255,106,0,0.22), #101015 72%);">
+        <div style="width:56px;height:56px;border-radius:14px;border:2px solid #ff6a00;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#ff8c24;box-shadow:0 0 18px rgba(255,106,0,0.25);">${initial}</div>
+        <div style="margin-top:8px;font-size:10px;letter-spacing:1.4px;color:#a1a1aa;text-transform:uppercase;">CosplayMall Anime Line</div>
+      </div>`;
+    }
+
+    function toggleSellerMode() {
+      sellerMode = !sellerMode;
+      const btn = document.getElementById("sellerToggleBtn");
+      const hint = document.getElementById("modeHint");
+      btn.textContent = sellerMode ? "Seller Mode: ON" : "Seller Mode: OFF";
+      btn.classList.toggle("active-mode", sellerMode);
+      hint.innerHTML = sellerMode
+        ? `Seller Controls Active • <a href="#" onclick="event.preventDefault();openPaymentSettings();" style="color:#ff8c24;text-decoration:underline;">Payment Accounts</a>`
+        : "Buyer Catalog View";
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const grid = document.getElementById("catalogGrid");
+      grid.innerHTML = "";
+
+      const filtered = inventory.filter(item => {
+        const matchType = activeFilter === "All" || item.type === activeFilter;
+        const matchQuery =
+          !q ||
+          item.name.toLowerCase().includes(q) ||
+          item.character.toLowerCase().includes(q) ||
+          (item.note || "").toLowerCase().includes(q);
+        return matchType && matchQuery;
+      });
+
+      document.getElementById("catalogCount").textContent =
+        `${filtered.length} Cosplay Listing${filtered.length === 1 ? "" : "s"}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="box"><p style="color:#a1a1aa;text-align:center;">Walang tumugmang cosplay item. I-tap ang <b>+ Add Item</b> para maglagay ng bagong inventory.</p></div>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const isPreorder = item.type === "Pre-Order";
+        const outOfStock = Number(item.qty) <= 0;
+        const card = document.createElement("div");
+        card.className = "product-card";
+
+        const visual = item.image
+          ? `<img src="${item.image}" alt="${item.name}" />`
+          : animeFallbackArt(item.character);
+
+        card.innerHTML = `
+          <div class="product-visual">
+            ${visual}
+            <span class="status-chip ${isPreorder ? "chip-preorder" : "chip-instock"}">${item.type}</span>
+            <span class="qty-chip">Qty: ${item.qty}</span>
+          </div>
+          <div class="product-body">
+            <div class="anime-title">✦ ${item.character}</div>
+            <h3>${item.name}</h3>
+            <p class="product-desc">${item.note || "Complete character cosplay outfit."}</p>
+            <div class="meta-row">
+              <span class="price">₱${Number(item.price).toLocaleString()}</span>
+              <span class="lead-time">⏱ ${item.leadTime}</span>
+            </div>
+            <div class="card-btns">
+              <button class="order-btn" ${outOfStock ? "disabled" : ""} onclick="openOrderModal(${item.id})">
+                ${outOfStock ? "Sold Out" : (isPreorder ? "Pre-Order Now" : "Order Now")}
+              </button>
+              ${sellerMode ? `
+                <button class="edit-btn" onclick="openEditModal(${item.id})">Edit</button>
+                <button class="del-btn" onclick="deleteItem(${item.id})">Delete</button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openOrderModal(id) {
+      const item = inventory.find(x => x.id === id);
+      if (!item) return;
+
+      document.getElementById("orderModalTitle").textContent = item.character;
+      const body = document.getElementById("orderModalBody");
+
+      body.innerHTML = `
+        <div class="box">
+          <h3>Outfit Details</h3>
+          <p style="font-size:16px;font-weight:800;margin-bottom:4px;">${item.name}</p>
+          <p style="font-size:13px;color:#ff8c24;font-weight:700;">₱${Number(item.price).toLocaleString()} each • Available Stock: ${item.qty}</p>
+          <p style="font-size:12px;color:#fbbf24;margin-top:4px;">⏱ Completion / Pre-order Time: ${item.leadTime}</p>
+        </div>
+
+        <form id="orderForm" class="box">
+          <h3>Buyer Order & Payment Method</h3>
+          <div class="form-group">
+            <label>Buyer Name / Cosplay Alias</label>
+            <input type="text" id="buyerName" placeholder="e.g., Kenji / @kenji.cos" required />
+          </div>
+          <div class="form-group">
+            <label>Size & Quantity</label>
+            <div style="display:grid;grid-template-columns:1fr 100px;gap:8px;">
+              <input type="text" id="buyerSize" placeholder="e.g., Medium (M)" required />
+              <input type="number" id="buyerQty" min="1" max="${item.qty}" value="1" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Delivery Address / Meetup Area</label>
+            <input type="text" id="buyerAddress" placeholder="City / Province / Address" required />
+          </div>
+          <div class="form-group">
+            <label>Payment Method</label>
+            <select id="payMethod" onchange="updatePayPreview()">
+              <option value="GCash">GCash</option>
+              <option value="Maya">Maya</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+            </select>
+          </div>
+          <div class="payment-details" id="payPreview"></div>
+          <button type="submit" class="submit-orange" style="margin-top:12px;">Generate Order Summary & Deduct Stock</button>
+        </form>
+
+        <div id="receiptContainer"></div>
+      `;
+
+      updatePayPreview();
+      document.getElementById("orderForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const bName = document.getElementById("buyerName").value.trim();
+        const bSize = document.getElementById("buyerSize").value.trim();
+        const bQty = Math.min(Number(document.getElementById("buyerQty").value) || 1, Number(item.qty));
+        const bAddr = document.getElementById("buyerAddress").value.trim();
+        const method = document.getElementById("payMethod").value;
+        const total = Number(item.price) * bQty;
+
+        item.qty = Math.max(0, Number(item.qty) - bQty);
+        saveData();
+        renderCatalog();
+
+        const summaryText =
+`COSPLAYMALL ORDER SUMMARY
+Item: ${item.name} (${item.character})
+Type: ${item.type} (${item.leadTime})
+Size & Qty: ${bSize} x ${bQty}
+Total Amount: ₱${total.toLocaleString()}
+Payment Method: ${method}
+Buyer: ${bName}
+Address: ${bAddr}`;
+
+        document.getElementById("receiptContainer").innerHTML = `
+          <div class="box">
+            <h3>Order Ready (Stock Updated)</h3>
+            <div class="order-receipt" id="receiptText">${summaryText}</div>
+            <button class="copy-btn" onclick="copyReceipt()">Copy Order Summary</button>
+          </div>
+        `;
+      });
+
+      document.getElementById("orderModal").classList.add("open");
+    }
+
+    function updatePayPreview() {
+      const method = document.getElementById("payMethod")?.value;
+      const box = document.getElementById("payPreview");
+      if (!box || !method) return;
+      if (method === "GCash") box.textContent = "GCash Details:\n" + payments.gcash;
+      if (method === "Maya") box.textContent = "Maya Details:\n" + payments.maya;
+      if (method === "Bank Transfer") box.textContent = "Bank Transfer Details:\n" + payments.bank;
+    }
+
+    function copyReceipt() {
+      const txt = document.getElementById("receiptText")?.textContent;
+      if (!txt) return;
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      alert("Na-copy na ang Order Summary!");
+    }
+
+    function openAddModal() {
+      document.getElementById("invModalTitle").textContent = "Add Manual Inventory";
+      document.getElementById("inventoryForm").reset();
+      document.getElementById("editId").value = "";
+      document.getElementById("invQty").value = "5";
+      document.getElementById("inventoryModal").classList.add("open");
+    }
+
+    function openEditModal(id) {
+      const item = inventory.find(x => x.id === id);
+      if (!item) return;
+      document.getElementById("invModalTitle").textContent = "Edit Cosplay Inventory";
+      document.getElementById("editId").value = item.id;
+      document.getElementById("invName").value = item.name;
+      document.getElementById("invCharacter").value = item.character;
+      document.getElementById("invPrice").value = item.price;
+      document.getElementById("invQty").value = item.qty;
+      document.getElementById("invType").value = item.type;
+      document.getElementById("invLeadTime").value = item.leadTime;
+      document.getElementById("invNote").value = item.note || "";
+      document.getElementById("invImage").value = item.image || "";
+      document.getElementById("inventoryModal").classList.add("open");
+    }
+
+    function deleteItem(id) {
+      inventory = inventory.filter(x => x.id !== id);
+      saveData();
+      renderCatalog();
+    }
+
+    document.getElementById("inventoryForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const editId = document.getElementById("editId").value;
+      const entry = {
+        id: editId ? Number(editId) : Date.now(),
+        name: document.getElementById("invName").value.trim(),
+        character: document.getElementById("invCharacter").value.trim(),
+        price: Number(document.getElementById("invPrice").value) || 0,
+        qty: Math.max(0, Number(document.getElementById("invQty").value) || 0),
+        type: document.getElementById("invType").value,
+        leadTime: document.getElementById("invLeadTime").value.trim(),
+        note: document.getElementById("invNote").value.trim(),
+        image: document.getElementById("invImage").value.trim()
+      };
+
+      if (editId) {
+        inventory = inventory.map(x => (x.id === Number(editId) ? entry : x));
+      } else {
+        inventory.unshift(entry);
+      }
+
+      saveData();
+      closeModal("inventoryModal");
+      renderCatalog();
+    });
+
+    function openPaymentSettings() {
+      document.getElementById("payGcash").value = payments.gcash;
+      document.getElementById("payMaya").value = payments.maya;
+      document.getElementById("payBank").value = payments.bank;
+      document.getElementById("paymentSettingsModal").classList.add("open");
+    }
+
+    document.getElementById("paymentForm").addEventListener("submit", e => {
+      e.preventDefault();
+      payments = {
+        gcash: document.getElementById("payGcash").value.trim(),
+        maya: document.getElementById("payMaya").value.trim(),
+        bank: document.getElementById("payBank").value.trim()
+      };
+      saveData();
+      closeModal("paymentSettingsModal");
+      alert("Na-save na ang GCash, Maya, at Bank Transfer details mo!");
+    });
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderCatalog);
+
+    document.querySelectorAll(".pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter;
+        renderCatalog();
+      });
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById("installBtn");
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = "inline-block";
+    });
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = "none";
+    });
+
+    renderCatalog();
+  </script>
+</body>
+</html>
